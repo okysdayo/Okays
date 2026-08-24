@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>むすぶんタイム！スクランブル交流</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Yusei+Magic&display=swap" rel="stylesheet">
+<style>
+  /* ==========================================================
+     むすぶんタイム — 対話・交流記録アプリ
+     コンセプト: きつねの相棒「むすぶん」と一緒に、
+     クラス全員とのおしゃべりを"きらきらスタンプラリー"で集める。
+     Palette:
+       --cream #FFF6E4 (紙の背景)
+       --sun   #FFC93F (ひまわり・メイン)
+       --pink  #FF6F9C (キャンディピンク・アクセント)
+       --sky   #34C1EE (そらいろ)
+       --leaf  #5FC98A (グリーン・達成)
+       --grape #9B7EE0 (むらさき・レベル)
+       --ink   #3B2A1E (すみいろ)
+     ========================================================== */
+  :root{
+    --cream:#FFF6E4;
+    --paper:#FFFFFF;
+    --ink:#3B2A1E;
+    --ink-soft:#8A7B68;
+    --sun:#FFC93F;
+    --sun-deep:#F5A100;
+    --pink:#FF6F9C;
+    --pink-deep:#E84B7F;
+    --sky:#34C1EE;
+    --leaf:#5FC98A;
+    --grape:#9B7EE0;
+    --line:#F2E2C4;
+    --shadow: 0 6px 0 rgba(59,42,30,0.10);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+  html,body{
+    margin:0; padding:0; min-height:100%;
+    background:
+      radial-gradient(circle at 6% -4%, #FFE9B8 0%, transparent 40%),
+      radial-gradient(circle at 100% 6%, #DFF6EF 0%, transparent 38%),
+      radial-gradient(circle at 90% 90%, #FFE0EC 0%, transparent 35%),
+      var(--cream);
+    font-family: "Zen Maru Gothic","Hiragino Maru Gothic ProN","BIZ UDPGothic",sans-serif;
+    color:var(--ink);
+    overscroll-behavior:none;
+  }
+  button{font-family:inherit;}
+
+  /* ---------- ヘッダー ---------- */
+  header.app-header{
+    position:sticky; top:0; z-index:20;
+    background:var(--paper);
+    border-bottom:4px solid var(--line);
+    border-radius:0 0 26px 26px;
+    padding:12px 14px 14px;
+    box-shadow:0 4px 14px rgba(59,42,30,0.06);
+  }
+  .header-row{
+    display:flex; align-items:center; justify-content:space-between;
+    max-width:920px; margin:0 auto;
+    gap:10px; flex-wrap:wrap;
+  }
+  .brand{display:flex; align-items:center; gap:10px;}
+  .mascot-wrap{position:relative; flex:none;}
+  .mascot{
+    width:46px; height:46px; border-radius:16px;
+    background:linear-gradient(150deg,var(--sun),var(--pink));
+    display:flex; align-items:center; justify-content:center;
+    font-size:24px;
+    box-shadow: var(--shadow);
+    animation: floaty 2.6s ease-in-out infinite;
+  }
+  @keyframes floaty{
+    0%,100%{transform:translateY(0) rotate(-2deg);}
+    50%{transform:translateY(-4px) rotate(2deg);}
+  }
+  .brand-text h1{
+    margin:0; font-size:15px; font-weight:900; letter-spacing:.01em;
+  }
+  .account-chip{
+    margin:2px 0 0; font-size:11.5px; color:var(--ink-soft); font-weight:700;
+  }
+  .account-chip b{color:var(--pink-deep); font-size:12.5px;}
+  .header-actions{display:flex; gap:8px; align-items:center;}
+  .btn-ghost{
+    border:2px solid var(--line); background:var(--paper); color:var(--ink-soft);
+    padding:8px 12px; border-radius:999px; font-size:12px; font-weight:800; cursor:pointer;
+  }
+  .btn-ghost:active{transform:translateY(1px);}
+
+  /* 吹き出し */
+  .speech-bubble{
+    max-width:920px; margin:10px auto 0;
+    background:#FFFDF6; border:2.5px solid var(--line);
+    border-radius:16px; padding:9px 14px;
+    font-size:12.5px; font-weight:700; color:var(--ink);
+    position:relative;
+    display:flex; align-items:center; gap:8px;
+  }
+  .speech-bubble .icon{font-size:15px; flex:none;}
+  .speech-bubble span.msg{transition:opacity .2s ease;}
+
+  /* ゲージ */
+  .gauge-wrap{max-width:920px; margin:10px auto 0;}
+  .gauge-top{display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;}
+  .gauge-count{display:flex; align-items:baseline; gap:4px;}
+  .gauge-count .num{font-size:24px; font-weight:900; color:var(--pink-deep); line-height:1;}
+  .gauge-count .txt{font-size:11.5px; font-weight:800; color:var(--ink-soft);}
+  .level-badge{
+    display:flex; align-items:center; gap:5px;
+    background:linear-gradient(120deg,#F4EBFF,#EAE0FF);
+    border:2px solid #DCC9FF;
+    padding:4px 10px; border-radius:999px;
+    font-size:11.5px; font-weight:900; color:var(--grape);
+  }
+  .progress-track{
+    position:relative; height:16px; background:#F2E7CE; border-radius:999px; overflow:hidden;
+    border:2px solid var(--line);
+  }
+  .progress-fill{
+    height:100%; width:0%; border-radius:999px;
+    background:linear-gradient(90deg,var(--leaf),var(--sky),var(--pink));
+    background-size:200% 100%;
+    transition:width .4s cubic-bezier(.34,1.56,.64,1);
+  }
+  .progress-flags{
+    position:absolute; inset:0; display:flex;
+  }
+  .progress-flags i{
+    position:absolute; top:-3px; width:2px; height:22px; background:rgba(59,42,30,0.18);
+  }
+
+  /* ---------- メイン ---------- */
+  main{max-width:920px; margin:0 auto; padding:16px 14px 150px;}
+
+  .grid-title{
+    display:flex; align-items:center; gap:8px;
+    font-size:13px; font-weight:900; color:var(--ink-soft);
+    margin:4px 4px 12px;
+  }
+  .grid-title .dot{width:9px;height:9px;border-radius:50%;background:var(--pink); box-shadow:0 0 0 3px #FFE1EC;}
+
+  .board{
+    background:var(--paper);
+    border-radius:28px;
+    padding:16px;
+    box-shadow: 0 10px 0 var(--line), 0 10px 24px rgba(59,42,30,0.06);
+    background-image: radial-gradient(circle, #F4E9D3 1.4px, transparent 1.4px);
+    background-size: 16px 16px;
+    background-position: -4px -4px;
+  }
+
+  #numberGrid{
+    display:grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap:10px;
+  }
+  .num-btn{
+    position:relative;
+    aspect-ratio: 1 / 1;
+    border-radius:50%;
+    border:none;
+    cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    -webkit-user-select:none; user-select:none;
+    min-height:52px;
+    transition: transform .12s ease, filter .15s ease;
+    color:#fff;
+    font-size:clamp(15px, 3.6vw, 20px);
+    font-weight:900;
+    box-shadow: var(--shadow);
+  }
+  .num-btn:active{transform:translateY(3px) scale(.96); box-shadow:0 2px 0 rgba(59,42,30,0.12);}
+
+  /* キャンディカラー6色サイクル */
+  .num-btn.c0{background:linear-gradient(150deg,#FFCF6E,#FF9F43);}
+  .num-btn.c1{background:linear-gradient(150deg,#7FDDEB,#33B8DD);}
+  .num-btn.c2{background:linear-gradient(150deg,#FF9FC0,#FF5F92);}
+  .num-btn.c3{background:linear-gradient(150deg,#A9E4A0,#5FC98A);}
+  .num-btn.c4{background:linear-gradient(150deg,#C4B2F5,#9B7EE0);}
+  .num-btn.c5{background:linear-gradient(150deg,#FFD1A6,#FF8B6B);}
+
+  .num-btn.teacher{
+    background:linear-gradient(150deg,#FFE28A,#F6B93B) !important;
+    box-shadow: var(--shadow), 0 0 0 3px #FFF3CE inset;
+  }
+  .num-btn.teacher .num-label{font-size:12px;}
+
+  .num-btn.self{
+    background:#EFE9DC !important;
+    color:#B7AC9A;
+    box-shadow:none;
+    cursor:not-allowed;
+    font-size:12.5px;
+    font-weight:900;
+  }
+  .num-btn.self:active{transform:none;}
+
+  .num-btn.done{
+    filter:saturate(0.55) brightness(1.02);
+  }
+  .num-btn.done::after{
+    content:"";
+    position:absolute; inset:-3px;
+    border-radius:50%;
+    border:3px solid #fff;
+    box-shadow:0 0 0 3px var(--pink-deep);
+  }
+  .num-btn .stamp{
+    position:absolute;
+    top:50%; left:50%;
+    width:150%; height:150%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:clamp(34px, 11vw, 54px);
+    line-height:1;
+    pointer-events:none;
+    z-index:5;
+    opacity:0; transform:translate(-50%,-50%) scale(0.3) rotate(-20deg);
+    filter:drop-shadow(0 3px 2px rgba(0,0,0,0.18));
+  }
+  .num-btn.done .stamp{opacity:1; transform:translate(-50%,-50%) scale(1) rotate(0deg);}
+  .num-btn.done .num-label{opacity:0.35; font-size:11px;}
+
+  @keyframes stampPop{
+    0%{opacity:0; transform:translate(-50%,-50%) scale(0.2) rotate(-25deg);}
+    55%{opacity:1; transform:translate(-50%,-50%) scale(1.45) rotate(8deg);}
+    75%{transform:translate(-50%,-50%) scale(1.0) rotate(-4deg);}
+    100%{opacity:1; transform:translate(-50%,-50%) scale(1) rotate(0deg);}
+  }
+  .stamp-anim{animation: stampPop .5s cubic-bezier(.34,1.56,.64,1);}
+
+  @keyframes bounceOut{
+    0%{transform:scale(1) translateY(0);}
+    30%{transform:scale(1.1) translateY(-6px);}
+    100%{transform:scale(1) translateY(0);}
+  }
+  .bounce{animation: bounceOut .3s ease;}
+
+  /* きらきらパーティクル */
+  .sparkle{
+    position:fixed; z-index:60; pointer-events:none;
+    font-size:16px;
+    animation: sparkleFly .6s ease-out forwards;
+  }
+  @keyframes sparkleFly{
+    0%{opacity:1; transform:translate(0,0) scale(0.6) rotate(0deg);}
+    100%{opacity:0; transform:translate(var(--dx), var(--dy)) scale(1.1) rotate(180deg);}
+  }
+
+  /* 紙吹雪 */
+  .confetti-piece{
+    position:fixed; top:-20px; z-index:150; pointer-events:none;
+    width:9px; height:14px; border-radius:2px;
+    animation: confettiFall linear forwards;
+  }
+  @keyframes confettiFall{
+    0%{transform:translateY(0) rotate(0deg); opacity:1;}
+    100%{transform:translateY(108vh) rotate(540deg); opacity:.9;}
+  }
+
+  /* ---------- フッター操作バー ---------- */
+  footer.action-bar{
+    position:fixed; left:0; right:0; bottom:0; z-index:30;
+    background:var(--paper);
+    border-top:4px solid var(--line);
+    border-radius:26px 26px 0 0;
+    padding:12px 14px calc(12px + env(safe-area-inset-bottom));
+    box-shadow:0 -4px 14px rgba(59,42,30,0.06);
+  }
+  .action-row{
+    max-width:920px; margin:0 auto;
+    display:flex; gap:10px;
+  }
+  .btn-main{
+    flex:1; border:none; border-radius:18px; padding:15px 10px;
+    font-size:15px; font-weight:900; cursor:pointer;
+    color:#fff; letter-spacing:.02em;
+    box-shadow: var(--shadow);
+    display:flex; align-items:center; justify-content:center; gap:6px;
+  }
+  .btn-main:active{transform:translateY(3px); box-shadow:0 2px 0 rgba(0,0,0,0.15);}
+  .btn-send{background:linear-gradient(135deg,var(--leaf),#3FAE72);}
+  .btn-clear{
+    flex:none; width:54px;
+    background:var(--paper); color:var(--pink-deep);
+    border:2.5px solid #FFD7E4; box-shadow:none; border-radius:18px;
+    font-size:20px;
+  }
+  .btn-clear:active{transform:translateY(3px);}
+
+  /* ---------- モーダル共通 ---------- */
+  .modal-overlay{
+    position:fixed; inset:0; background:rgba(59,42,30,0.55);
+    display:flex; align-items:center; justify-content:center;
+    z-index:100; padding:20px;
+    backdrop-filter: blur(2px);
+  }
+  .modal-card{
+    background:var(--paper); border-radius:26px; padding:26px 22px;
+    max-width:440px; width:100%;
+    box-shadow:0 20px 40px rgba(0,0,0,0.2);
+    max-height:90vh; overflow-y:auto;
+  }
+  .modal-card .modal-mascot{font-size:38px; text-align:center; margin-bottom:2px;}
+  .modal-card h2{margin:0 0 4px; font-size:19px; font-weight:900; text-align:center;}
+  .modal-card p.desc{margin:0 0 18px; font-size:13px; color:var(--ink-soft); text-align:center;}
+  .field{margin-bottom:16px;}
+  .field label{
+    display:block; font-size:12px; font-weight:900; color:var(--ink-soft);
+    margin-bottom:8px;
+  }
+  .choice-row{display:flex; flex-wrap:wrap; gap:8px;}
+  .choice-btn{
+    border:2.5px solid var(--line); background:var(--cream);
+    padding:9px 14px; border-radius:12px; font-size:14px; font-weight:800;
+    cursor:pointer; color:var(--ink);
+  }
+  .choice-btn.grade, .choice-btn.class{min-width:56px; text-align:center;}
+  .choice-btn.selected{
+    background:linear-gradient(135deg,var(--sky),#219CCB);
+    border-color:transparent; color:#fff;
+  }
+  #numberChoiceWrap{
+    display:grid; grid-template-columns:repeat(8,1fr); gap:6px;
+    max-height:160px; overflow-y:auto; padding:4px 2px;
+  }
+  #numberChoiceWrap .choice-btn{padding:8px 0; font-size:13px; min-width:0;}
+  .modal-submit{
+    width:100%; border:none; border-radius:16px; padding:15px;
+    background:linear-gradient(135deg,var(--pink),var(--pink-deep));
+    color:#fff; font-size:15px; font-weight:900; cursor:pointer; margin-top:6px;
+  }
+  .modal-submit:disabled{opacity:.4; cursor:not-allowed;}
+  .modal-submit:not(:disabled):active{transform:translateY(2px);}
+
+  /* トースト */
+  .toast-overlay{
+    position:fixed; inset:0; z-index:200;
+    display:flex; align-items:center; justify-content:center;
+    background:rgba(59,42,30,0.35);
+    animation:fadeIn .2s ease;
+  }
+  @keyframes fadeIn{from{opacity:0} to{opacity:1}}
+  .toast-card{
+    background:#fff; border-radius:24px; padding:28px 26px; text-align:center;
+    max-width:300px; box-shadow:0 20px 40px rgba(0,0,0,0.25);
+    animation: popIn .35s cubic-bezier(.34,1.56,.64,1);
+  }
+  @keyframes popIn{0%{transform:scale(.6);opacity:0;} 100%{transform:scale(1);opacity:1;}}
+  .toast-emoji{font-size:46px; margin-bottom:8px;}
+  .toast-title{font-size:17px; font-weight:900; margin-bottom:6px;}
+  .toast-sub{font-size:12px; color:var(--ink-soft); margin-bottom:18px; line-height:1.6;}
+  .toast-close{
+    border:none; background:var(--ink); color:#fff; padding:11px 24px;
+    border-radius:999px; font-weight:900; font-size:13px; cursor:pointer;
+  }
+
+  /* 確認ダイアログ */
+  .confirm-card p{font-size:13px; color:var(--ink-soft); line-height:1.7; margin:0 0 20px; text-align:center;}
+  .confirm-actions{display:flex; gap:10px;}
+  .confirm-actions button{
+    flex:1; border-radius:16px; padding:12px; font-weight:900; font-size:14px; cursor:pointer;
+  }
+  .confirm-cancel{border:2.5px solid var(--line); background:#fff; color:var(--ink-soft);}
+  .confirm-ok{border:none; background:var(--pink-deep); color:#fff;}
+
+  /* 全員制覇バナー */
+  .milestone-toast .toast-card{background:linear-gradient(160deg,#FFFDF6,#FFF3D2);}
+
+  .hidden{display:none !important;}
+
+  @media (max-width:420px){
+    #numberGrid{gap:8px;}
+    .board{padding:12px; border-radius:22px;}
+    .num-btn{min-height:48px;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ===================== ヘッダー ===================== -->
+<header class="app-header">
+  <div class="header-row">
+    <div class="brand">
+      <div class="mascot-wrap"><div class="mascot" id="mascotFace">🦊</div></div>
+      <div class="brand-text">
+        <h1>むすぶんタイム！</h1>
+        <p class="account-chip" id="accountChip">未設定</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn-ghost" id="soundToggleBtn" title="効果音のオン/オフ">🔊 音</button>
+      <button class="btn-ghost" id="openSettingBtn">⚙️ 設定変更</button>
+    </div>
+  </div>
+
+  <div class="speech-bubble">
+    <span class="icon">💬</span>
+    <span class="msg" id="speechMsg">タップして、クラスのみんなとおしゃべりしよう！</span>
+  </div>
+
+  <div class="gauge-wrap">
+    <div class="gauge-top">
+      <div class="gauge-count">
+        <span class="num" id="countNum">0</span>
+        <span class="txt">人と交流したよ</span>
+      </div>
+      <div class="level-badge" id="levelBadge">🌱 平民</div>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+      <div class="progress-flags" id="progressFlags"></div>
+    </div>
+  </div>
+</header>
+
+<!-- ===================== メイン ===================== -->
+<main>
+  <p class="grid-title"><span class="dot"></span>番号をタップして交流を記録しよう（もう一度タップで取り消し）</p>
+  <div class="board">
+    <div id="numberGrid"></div>
+  </div>
+</main>
+
+<!-- ===================== フッター操作 ===================== -->
+<footer class="action-bar">
+  <div class="action-row">
+    <button class="btn-main btn-send" id="sendBtn">📤 今日の記録を送信する</button>
+    <button class="btn-main btn-clear" id="clearBtn" title="今日の記録をクリア">🗑️</button>
+  </div>
+</footer>
+
+<!-- ===================== 初回設定モーダル ===================== -->
+<div class="modal-overlay" id="setupOverlay">
+  <div class="modal-card">
+    <div class="modal-mascot">🦊</div>
+    <h2>ようこそ！むすぶんタイムへ</h2>
+    <p class="desc">学年・クラス・出席番号を選んでね。次回からは自動で読み込まれるよ。</p>
+
+    <div class="field">
+      <label>学年</label>
+      <div class="choice-row" id="gradeChoiceWrap">
+        <button class="choice-btn grade" data-grade="1">1年</button>
+        <button class="choice-btn grade" data-grade="2">2年</button>
+        <button class="choice-btn grade" data-grade="3">3年</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>クラス</label>
+      <div class="choice-row" id="classChoiceWrap">
+        <button class="choice-btn class" data-class="1">1組</button>
+        <button class="choice-btn class" data-class="2">2組</button>
+        <button class="choice-btn class" data-class="3">3組</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>出席番号</label>
+      <div id="numberChoiceWrap"></div>
+    </div>
+
+    <button class="modal-submit" id="setupSubmitBtn" disabled>この内容で始める</button>
+  </div>
+</div>
+
+<!-- ===================== 送信完了トースト ===================== -->
+<div class="toast-overlay hidden" id="successToast">
+  <div class="toast-card">
+    <div class="toast-emoji">🎉</div>
+    <div class="toast-title">送信が完了しました！</div>
+    <div class="toast-sub">今日もナイス交流！<br>また新しいクラスメイトとお話ししよう😊</div>
+    <button class="toast-close" id="closeToastBtn">とじる</button>
+  </div>
+</div>
+
+<!-- ===================== 送信エラートースト ===================== -->
+<div class="toast-overlay hidden" id="errorToast">
+  <div class="toast-card">
+    <div class="toast-emoji">😥</div>
+    <div class="toast-title">送信に失敗しました</div>
+    <div class="toast-sub" id="errorDetail">通信環境を確認して、もう一度お試しください。</div>
+    <button class="toast-close" id="closeErrorBtn">とじる</button>
+  </div>
+</div>
+
+<!-- ===================== 全員制覇トースト ===================== -->
+<div class="toast-overlay hidden milestone-toast" id="milestoneToast">
+  <div class="toast-card">
+    <div class="toast-emoji" id="milestoneEmoji">🌟</div>
+    <div class="toast-title" id="milestoneTitle">出世した！</div>
+    <div class="toast-sub" id="milestoneSub"></div>
+    <button class="toast-close" id="closeMilestoneBtn">やったー！</button>
+  </div>
+</div>
+
+<!-- ===================== クリア確認ダイアログ ===================== -->
+<div class="modal-overlay hidden" id="clearConfirmOverlay">
+  <div class="modal-card confirm-card">
+    <h2>今日の記録をクリアしますか？</h2>
+    <p>タップした交流記録がすべて消えます。この操作は取り消せません。</p>
+    <div class="confirm-actions">
+      <button class="confirm-cancel" id="clearCancelBtn">やめる</button>
+      <button class="confirm-ok" id="clearOkBtn">クリアする</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ============================================================
+     ▼▼▼ GAS（Google Apps Script）Web App の URL をここに設定 ▼▼▼
+     ============================================================ */
+  const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbx9XFLxu-DlbyR1n-OfOoYg7jPUVfv88dePmAUvXjvaM3xu3EDLwm5BwBeXqzRJV21C/exec";
+
+  const STORAGE_KEY_PROFILE = "exchangeApp_profile_v1";
+  const STORAGE_KEY_TODAY   = "exchangeApp_todayRecord_v1";
+  const STORAGE_KEY_SOUND   = "exchangeApp_soundEnabled_v1";
+
+  /* ---------------- 効果音（Web Audio APIで生成、音源ファイル不要） ---------------- */
+  let audioCtx = null;
+  let soundEnabled = true;
+
+  function loadSoundPref(){
+    const raw = localStorage.getItem(STORAGE_KEY_SOUND);
+    soundEnabled = (raw === null) ? true : raw === "1";
+  }
+  function saveSoundPref(){
+    localStorage.setItem(STORAGE_KEY_SOUND, soundEnabled ? "1" : "0");
+  }
+  function renderSoundToggle(){
+    const btn = document.getElementById("soundToggleBtn");
+    btn.textContent = soundEnabled ? "🔊 音" : "🔇 音";
+  }
+  function toggleSound(){
+    soundEnabled = !soundEnabled;
+    saveSoundPref();
+    renderSoundToggle();
+    if(soundEnabled) playDoneSound(); // 切り替えたことが分かるように確認音
+  }
+
+  function getAudioCtx(){
+    if(!audioCtx){
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if(!Ctx) return null;
+      audioCtx = new Ctx();
+    }
+    if(audioCtx.state === "suspended") audioCtx.resume();
+    return audioCtx;
+  }
+
+  function playTone(freq, startOffset, duration, gainPeak, type){
+    if(!soundEnabled) return;
+    const ctx = getAudioCtx();
+    if(!ctx) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const t0 = ctx.currentTime + startOffset;
+    osc.type = type || "sine";
+    osc.frequency.setValueAtTime(freq, t0);
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.linearRampToValueAtTime(gainPeak, t0 + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(t0);
+    osc.stop(t0 + duration + 0.03);
+  }
+
+  // 交流記録：明るい2音の「ピンポン」チャイム
+  function playDoneSound(){
+    playTone(880,    0,    0.16, 0.22, "sine");
+    playTone(1318.5, 0.09, 0.24, 0.18, "sine");
+  }
+  // 取り消し：やわらかい下降音
+  function playUndoSound(){
+    playTone(520, 0,    0.12, 0.14, "sine");
+    playTone(390, 0.07, 0.16, 0.11, "sine");
+  }
+  // 送信完了・お祝い：3音のファンファーレ
+  function playCelebrateSound(){
+    playTone(659.3, 0,    0.16, 0.2, "triangle");
+    playTone(830.6, 0.11, 0.16, 0.2, "triangle");
+    playTone(987.8, 0.22, 0.3,  0.22, "triangle");
+  }
+
+  // クラスごとの生徒数（0番の先生は含まない人数）
+  const CLASS_STUDENT_COUNT = {
+    "1-1":32, "1-2":32, "1-3":32,
+    "2-1":32, "2-2":32, "2-3":32,
+    "3-1":28, "3-2":29, "3-3":29
+  };
+  // ボタン総数 = 生徒数 + 先生(0番)の1人
+  function getClassSize(grade, klass){
+    const studentCount = CLASS_STUDENT_COUNT[grade + "-" + klass];
+    return (studentCount !== undefined ? studentCount : 31) + 1;
+  }
+
+  let TOTAL_NUMBERS = 32; // 選択中クラスのボタン総数（先生1名+生徒数）。プロフィール確定後に更新
+  let MAX_PARTNERS = TOTAL_NUMBERS - 1; // 自分を除いた交流できる人数
+
+  let profile = null;        // {grade, klass, number}
+  let todayRecord = null;    // {dateKey, exchanged:[num,...]}
+  let celebratedMilestones = new Set();
+
+  /* ---------------- レベル定義（クラス人数に対する割合で判定） ---------------- */
+  const LEVEL_DEFS = [
+    {ratio:0,   label:"平民",         emoji:"🌱"},
+    {ratio:1/6, label:"伍長",         emoji:"🥉"},
+    {ratio:2/6, label:"百人将",       emoji:"🥈"},
+    {ratio:3/6, label:"千人将",       emoji:"🥇"},
+    {ratio:4/6, label:"五千人将",     emoji:"🏅"},
+    {ratio:5/6, label:"将軍",         emoji:"🎖️"},
+    {ratio:1.0, label:"天下の大将軍", emoji:"👑"}
+  ];
+  function getLevels(){
+    return LEVEL_DEFS.map(l=>({
+      min: Math.round(l.ratio * MAX_PARTNERS),
+      label: l.label,
+      emoji: l.emoji
+    }));
+  }
+  function getMilestones(){
+    // レベルアップの節目＝出世のタイミングでお祝いする
+    const mins = getLevels().map(l=>l.min).filter(v=>v>0);
+    return [...new Set(mins)];
+  }
+
+  /* ---------------- 応援メッセージ ---------------- */
+  const CHEER_MESSAGES = [
+    "いいね！その調子👍",
+    "むすばれたね〜🦊💕",
+    "ナイストーク！",
+    "また一人ふえた！",
+    "むすぶん、うれしいよ😊",
+    "その調子でどんどんいこう！",
+    "きらきら交流ゲット✨"
+  ];
+  const UNDO_MESSAGES = ["あれ、やめとく？また今度ね〜", "記録をとりけしたよ"];
+  const IDLE_MESSAGE = "タップして、クラスのみんなとおしゃべりしよう！";
+
+  /* ---------------- 日付キー ---------------- */
+  function getTodayKey(){
+    const d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+  }
+
+  /* ---------------- 初期化 ---------------- */
+  function init(){
+    loadSoundPref();
+    renderSoundToggle();
+    loadProfile();
+    if(!profile){
+      buildSetupNumberGrid();
+      showSetupModal();
+    } else {
+      hideSetupModal();
+      afterProfileReady();
+    }
+    bindGlobalEvents();
+  }
+
+  function afterProfileReady(){
+    TOTAL_NUMBERS = getClassSize(profile.grade, profile.klass);
+    MAX_PARTNERS = TOTAL_NUMBERS - 1;
+
+    renderAccountChip();
+    loadTodayRecord();
+
+    // クラス変更などで人数が減った場合、範囲外の記録は取り除く
+    const before = todayRecord.exchanged.length;
+    todayRecord.exchanged = todayRecord.exchanged.filter(n => n < TOTAL_NUMBERS);
+    if(todayRecord.exchanged.length !== before) saveTodayRecord();
+
+    buildProgressFlags();
+    celebratedMilestones = new Set();
+    getMilestones().forEach(m=>{
+      if(todayRecord.exchanged.length >= m) celebratedMilestones.add(m);
+    });
+
+    buildMainGrid();
+    updateCount();
+  }
+
+  /* ---------------- プロフィール（localStorage） ---------------- */
+  function loadProfile(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY_PROFILE);
+      if(raw) profile = JSON.parse(raw);
+    }catch(e){ profile = null; }
+  }
+  function saveProfile(p){
+    profile = p;
+    localStorage.setItem(STORAGE_KEY_PROFILE, JSON.stringify(p));
+  }
+
+  /* ---------------- 本日の記録（localStorage） ---------------- */
+  function loadTodayRecord(){
+    const todayKey = getTodayKey();
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY_TODAY);
+      if(raw){
+        const parsed = JSON.parse(raw);
+        if(parsed.dateKey === todayKey){
+          todayRecord = parsed;
+          return;
+        }
+      }
+    }catch(e){ /* noop */ }
+    todayRecord = { dateKey: todayKey, exchanged: [] };
+    saveTodayRecord();
+  }
+  function saveTodayRecord(){
+    localStorage.setItem(STORAGE_KEY_TODAY, JSON.stringify(todayRecord));
+  }
+
+  /* ---------------- 設定モーダル ---------------- */
+  let tempGrade = null, tempClass = null, tempNumber = null;
+
+  function buildSetupNumberGrid(){
+    const wrap = document.getElementById("numberChoiceWrap");
+    wrap.innerHTML = "";
+
+    if(tempGrade === null || tempClass === null){
+      wrap.innerHTML = '<p style="grid-column:1/-1;font-size:12px;color:var(--ink-soft);text-align:center;padding:10px 2px;">先に学年とクラスを選んでね</p>';
+      return;
+    }
+
+    const size = getClassSize(tempGrade, tempClass);
+    // クラスの人数が変わって選択中の番号が範囲外になったらリセット
+    if(tempNumber !== null && tempNumber >= size){
+      tempNumber = null;
+    }
+
+    for(let i=0;i<size;i++){
+      const btn = document.createElement("button");
+      btn.className = "choice-btn number";
+      btn.dataset.number = i;
+      btn.textContent = i === 0 ? "0(先生)" : i;
+      if(tempNumber === i) btn.classList.add("selected");
+      btn.addEventListener("click", ()=>{
+        tempNumber = i;
+        wrap.querySelectorAll(".choice-btn.number").forEach(b=>b.classList.remove("selected"));
+        btn.classList.add("selected");
+        validateSetupForm();
+      });
+      wrap.appendChild(btn);
+    }
+    validateSetupForm();
+  }
+
+  function validateSetupForm(){
+    const ok = tempGrade !== null && tempClass !== null && tempNumber !== null;
+    document.getElementById("setupSubmitBtn").disabled = !ok;
+  }
+
+  function showSetupModal(){ document.getElementById("setupOverlay").classList.remove("hidden"); }
+  function hideSetupModal(){ document.getElementById("setupOverlay").classList.add("hidden"); }
+
+  function bindSetupEvents(){
+    document.querySelectorAll(".choice-btn.grade").forEach(btn=>{
+      btn.addEventListener("click", ()=>{
+        tempGrade = btn.dataset.grade;
+        document.querySelectorAll(".choice-btn.grade").forEach(b=>b.classList.remove("selected"));
+        btn.classList.add("selected");
+        buildSetupNumberGrid();
+      });
+    });
+    document.querySelectorAll(".choice-btn.class").forEach(btn=>{
+      btn.addEventListener("click", ()=>{
+        tempClass = btn.dataset.class;
+        document.querySelectorAll(".choice-btn.class").forEach(b=>b.classList.remove("selected"));
+        btn.classList.add("selected");
+        buildSetupNumberGrid();
+      });
+    });
+    document.getElementById("setupSubmitBtn").addEventListener("click", ()=>{
+      if(tempGrade===null || tempClass===null || tempNumber===null) return;
+      saveProfile({grade:tempGrade, klass:tempClass, number:tempNumber});
+      hideSetupModal();
+      afterProfileReady();
+    });
+  }
+
+  /* ---------------- 設定変更 ---------------- */
+  function openSettingChange(){
+    tempGrade = profile ? profile.grade : null;
+    tempClass = profile ? profile.klass : null;
+    tempNumber = profile ? Number(profile.number) : null;
+
+    document.querySelectorAll(".choice-btn.grade").forEach(b=>{
+      b.classList.toggle("selected", b.dataset.grade === tempGrade);
+    });
+    document.querySelectorAll(".choice-btn.class").forEach(b=>{
+      b.classList.toggle("selected", b.dataset.class === tempClass);
+    });
+    buildSetupNumberGrid(); // tempGrade/tempClass に応じた人数分のボタンを生成し、選択状態も反映
+    showSetupModal();
+  }
+
+  /* ---------------- アカウント表示 ---------------- */
+  function renderAccountChip(){
+    const numLabel = Number(profile.number) === 0 ? "0番(先生)" : profile.number + "番";
+    document.getElementById("accountChip").innerHTML =
+      `<b>${profile.grade}年${profile.klass}組</b> ${numLabel} として記録中`;
+  }
+
+  /* ---------------- メイングリッド ---------------- */
+  function buildMainGrid(){
+    const grid = document.getElementById("numberGrid");
+    grid.innerHTML = "";
+    const myNumber = Number(profile.number);
+
+    for(let i=0;i<TOTAL_NUMBERS;i++){
+      const btn = document.createElement("button");
+      btn.className = "num-btn c" + (i % 6);
+      btn.dataset.number = i;
+
+      if(i === 0) btn.classList.add("teacher");
+
+      const isSelf = (i === myNumber);
+      const isDone = todayRecord.exchanged.includes(i);
+
+      if(isSelf){
+        btn.classList.add("self");
+        btn.innerHTML = `<span>自分</span>`;
+        btn.disabled = true;
+      } else {
+        if(isDone) btn.classList.add("done");
+        const label = i === 0 ? "0<span class='sub'>(先生)</span>" : i;
+        btn.innerHTML = `<span class="num-label">${label}</span><span class="stamp">💮</span>`;
+        btn.addEventListener("click", (ev)=> toggleExchange(i, btn, ev));
+      }
+
+      grid.appendChild(btn);
+    }
+  }
+
+  function toggleExchange(number, btnEl, ev){
+    const idx = todayRecord.exchanged.indexOf(number);
+    if(idx === -1){
+      todayRecord.exchanged.push(number);
+      btnEl.classList.add("done");
+      const stamp = btnEl.querySelector(".stamp");
+      stamp.classList.remove("stamp-anim");
+      void stamp.offsetWidth;
+      stamp.classList.add("stamp-anim");
+      spawnSparkles(btnEl);
+      setSpeech(pickRandom(CHEER_MESSAGES));
+      bounceMascot();
+      playDoneSound();
+    } else {
+      todayRecord.exchanged.splice(idx,1);
+      btnEl.classList.remove("done");
+      btnEl.classList.add("bounce");
+      setTimeout(()=>btnEl.classList.remove("bounce"), 300);
+      setSpeech(pickRandom(UNDO_MESSAGES));
+      playUndoSound();
+    }
+    saveTodayRecord();
+    updateCount();
+  }
+
+  function pickRandom(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+  let speechTimer = null;
+  function setSpeech(text){
+    const el = document.getElementById("speechMsg");
+    el.style.opacity = 0;
+    setTimeout(()=>{ el.textContent = text; el.style.opacity = 1; }, 120);
+    clearTimeout(speechTimer);
+    speechTimer = setTimeout(()=>{
+      el.style.opacity = 0;
+      setTimeout(()=>{ el.textContent = IDLE_MESSAGE; el.style.opacity = 1; }, 120);
+    }, 2600);
+  }
+
+  function bounceMascot(){
+    const m = document.getElementById("mascotFace");
+    m.style.animation = "none";
+    void m.offsetWidth;
+    m.style.animation = "";
+  }
+
+  /* ---------------- きらきらパーティクル ---------------- */
+  function spawnSparkles(btnEl){
+    const rect = btnEl.getBoundingClientRect();
+    const cx = rect.left + rect.width/2;
+    const cy = rect.top + rect.height/2;
+    const icons = ["✨","⭐️","💖","🎊"];
+    for(let i=0;i<6;i++){
+      const s = document.createElement("div");
+      s.className = "sparkle";
+      s.textContent = icons[Math.floor(Math.random()*icons.length)];
+      const angle = (Math.PI*2/6)*i + Math.random()*0.5;
+      const dist = 34 + Math.random()*22;
+      s.style.setProperty("--dx", Math.cos(angle)*dist + "px");
+      s.style.setProperty("--dy", Math.sin(angle)*dist + "px");
+      s.style.left = cx + "px";
+      s.style.top = cy + "px";
+      document.body.appendChild(s);
+      s.addEventListener("animationend", ()=> s.remove());
+    }
+  }
+
+  /* ---------------- 紙吹雪 ---------------- */
+  function spawnConfetti(){
+    const colors = ["#FFC93F","#FF6F9C","#34C1EE","#5FC98A","#9B7EE0"];
+    const count = 46;
+    for(let i=0;i<count;i++){
+      const p = document.createElement("div");
+      p.className = "confetti-piece";
+      p.style.left = Math.random()*100 + "vw";
+      p.style.background = colors[Math.floor(Math.random()*colors.length)];
+      const duration = 2.2 + Math.random()*1.4;
+      p.style.animationDuration = duration + "s";
+      p.style.animationDelay = (Math.random()*0.4) + "s";
+      p.style.opacity = 0.9;
+      document.body.appendChild(p);
+      setTimeout(()=> p.remove(), (duration+0.6)*1000);
+    }
+  }
+
+  /* ---------------- レベル・ゲージ ---------------- */
+  function buildProgressFlags(){
+    const wrap = document.getElementById("progressFlags");
+    wrap.innerHTML = "";
+    getMilestones().forEach(m=>{
+      const i = document.createElement("i");
+      i.style.left = (m / MAX_PARTNERS * 100) + "%";
+      wrap.appendChild(i);
+    });
+  }
+
+  function getCurrentLevel(n){
+    const levels = getLevels();
+    let cur = levels[0];
+    for(const lv of levels){ if(n >= lv.min) cur = lv; }
+    return cur;
+  }
+
+  function updateCount(){
+    const n = todayRecord.exchanged.length;
+    document.getElementById("countNum").textContent = n;
+    const pct = Math.min(100, Math.round((n / MAX_PARTNERS) * 100));
+    document.getElementById("progressFill").style.width = pct + "%";
+
+    const lv = getCurrentLevel(n);
+    document.getElementById("levelBadge").textContent = lv.emoji + " " + lv.label;
+
+    getMilestones().forEach(m=>{
+      if(n >= m && !celebratedMilestones.has(m)){
+        celebratedMilestones.add(m);
+        showMilestone(m);
+      }
+    });
+  }
+
+  function showMilestone(m){
+    const lv = getCurrentLevel(m);
+    document.getElementById("milestoneEmoji").textContent = lv.emoji;
+    document.getElementById("milestoneTitle").textContent =
+      (m === MAX_PARTNERS) ? "天下統一！！" : "出世した！";
+    document.getElementById("milestoneSub").textContent =
+      (m === MAX_PARTNERS)
+        ? `クラス全員と交流して「${lv.label}」に上りつめた！すごい！！`
+        : `${m}人と交流して「${lv.label}」に出世したよ！`;
+    document.getElementById("milestoneToast").classList.remove("hidden");
+    spawnConfetti();
+    playCelebrateSound();
+  }
+
+  /* ---------------- 送信 ---------------- */
+  async function handleSend(){
+    if(!profile) return;
+
+    const sendBtn = document.getElementById("sendBtn");
+    const originalText = sendBtn.innerHTML;
+    sendBtn.disabled = true;
+    sendBtn.innerHTML = "📤 送信中...";
+
+    const now = new Date();
+    const payload = {
+      date: getTodayKey(),
+      time: now.toLocaleTimeString("ja-JP", {hour:"2-digit", minute:"2-digit", second:"2-digit"}),
+      grade: profile.grade,
+      klass: profile.klass,
+      number: profile.number,
+      exchangedWith: [...todayRecord.exchanged].sort((a,b)=>a-b),
+      totalCount: todayRecord.exchanged.length
+    };
+
+    if(!GAS_WEB_APP_URL || GAS_WEB_APP_URL === "ここにURLを入れる"){
+      sendBtn.disabled = false;
+      sendBtn.innerHTML = originalText;
+      showErrorToast("GAS_WEB_APP_URL が未設定です。コード先頭の定数にURLを設定してください。");
+      return;
+    }
+
+    try{
+      await fetch(GAS_WEB_APP_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      showSuccessToast();
+    }catch(err){
+      showErrorToast("通信環境を確認して、もう一度お試しください。");
+    }finally{
+      sendBtn.disabled = false;
+      sendBtn.innerHTML = originalText;
+    }
+  }
+
+  function showSuccessToast(){ document.getElementById("successToast").classList.remove("hidden"); spawnConfetti(); playCelebrateSound(); }
+  function showErrorToast(msg){
+    document.getElementById("errorDetail").textContent = msg;
+    document.getElementById("errorToast").classList.remove("hidden");
+  }
+
+  /* ---------------- クリア ---------------- */
+  function openClearConfirm(){ document.getElementById("clearConfirmOverlay").classList.remove("hidden"); }
+  function closeClearConfirm(){ document.getElementById("clearConfirmOverlay").classList.add("hidden"); }
+  function doClear(){
+    todayRecord = { dateKey: getTodayKey(), exchanged: [] };
+    celebratedMilestones = new Set();
+    saveTodayRecord();
+    buildMainGrid();
+    updateCount();
+    setSpeech(IDLE_MESSAGE);
+    closeClearConfirm();
+  }
+
+  /* ---------------- イベント登録 ---------------- */
+  function bindGlobalEvents(){
+    bindSetupEvents();
+    document.getElementById("soundToggleBtn").addEventListener("click", toggleSound);
+    document.getElementById("openSettingBtn").addEventListener("click", openSettingChange);
+    document.getElementById("sendBtn").addEventListener("click", handleSend);
+    document.getElementById("clearBtn").addEventListener("click", openClearConfirm);
+    document.getElementById("clearCancelBtn").addEventListener("click", closeClearConfirm);
+    document.getElementById("clearOkBtn").addEventListener("click", doClear);
+    document.getElementById("closeToastBtn").addEventListener("click", ()=>{
+      document.getElementById("successToast").classList.add("hidden");
+    });
+    document.getElementById("closeErrorBtn").addEventListener("click", ()=>{
+      document.getElementById("errorToast").classList.add("hidden");
+    });
+    document.getElementById("closeMilestoneBtn").addEventListener("click", ()=>{
+      document.getElementById("milestoneToast").classList.add("hidden");
+    });
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
+
